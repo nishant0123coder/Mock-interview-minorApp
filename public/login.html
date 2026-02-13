@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mock Interview | Login</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <section class="card">
+        <div class="brand">
+          <span class="pill">Step 2 of 3</span>
+          <h1>Login with OTP verification</h1>
+          <p>Enter your mobile and password. OTP will be generated and shown below.</p>
+        </div>
+
+        <form id="login-form" class="form-grid" novalidate>
+          <div class="field">
+            <label for="mobile">Mobile Number</label>
+            <input
+              id="mobile"
+              name="mobile"
+              type="tel"
+              placeholder="Registered number (+country optional)"
+              inputmode="numeric"
+            />
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" placeholder="Your password" />
+          </div>
+          <button id="request-otp-btn" class="button button-primary" type="submit">
+            Send OTP
+          </button>
+        </form>
+
+        <section id="otp-panel" class="form-grid" style="display: none; margin-top: 14px">
+          <div class="field">
+            <label for="otp">Enter OTP</label>
+            <input id="otp" name="otp" type="text" maxlength="6" placeholder="6-digit OTP" />
+          </div>
+          <div class="inline-row">
+            <button id="verify-otp-btn" class="button button-accent" type="button">
+              Verify OTP
+            </button>
+            <button id="resend-otp-btn" class="button button-secondary" type="button">
+              Resend OTP
+            </button>
+            <span id="otp-timer" class="pill">02:00</span>
+          </div>
+          <p id="otp-visible" class="status"></p>
+        </section>
+
+        <p id="login-status" class="status"></p>
+        <p>
+          New user?
+          <a class="muted-link" href="./signup.html">Create account</a>
+        </p>
+      </section>
+    </main>
+    <script src="./js/api.js"></script>
+    <script src="./js/login.js"></script>
+  </body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mock Interview | Interview</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <section class="card" id="domain-screen">
+        <div class="brand">
+          <span class="pill">Step 3 of 3</span>
+          <h1>Select interview domain</h1>
+          <p>Choose one domain to start your timed mock interview.</p>
+        </div>
+
+        <div id="domain-list" class="domain-grid"></div>
+        <p id="interview-status" class="status"></p>
+        <div class="inline-row">
+          <button id="logout-btn-domain" class="button button-secondary" type="button">
+            Logout
+          </button>
+        </div>
+      </section>
+
+      <section class="card" id="question-screen" style="display: none">
+        <div class="split">
+          <div>
+            <span id="question-progress" class="pill">Question 1</span>
+            <h2 id="question-title"></h2>
+            <p id="question-helper" style="color: var(--muted)">
+              Write a detailed theoretical answer with key points and examples.
+            </p>
+            <div class="field">
+              <label for="answer-input">Your Answer</label>
+              <textarea
+                id="answer-input"
+                class="answer-area"
+                rows="9"
+                placeholder="Type your interview answer here..."
+              ></textarea>
+            </div>
+            <div class="inline-row" style="margin-top: 16px">
+              <button id="prev-btn" class="button button-secondary" type="button">
+                Previous
+              </button>
+              <button id="next-btn" class="button button-primary" type="button">
+                Next
+              </button>
+              <button id="submit-btn" class="button button-primary" type="button">
+                Submit Interview
+              </button>
+              <button id="end-btn" class="button button-accent" type="button">
+                End Interview Now
+              </button>
+            </div>
+            <p id="question-status" class="status"></p>
+          </div>
+          <aside class="question-card">
+            <p style="margin: 0 0 8px; color: var(--muted)">Total interview time left</p>
+            <div id="timer" class="timer">30:00</div>
+            <p style="margin: 8px 0 0; color: var(--muted); font-size: 0.9rem">
+              Timer runs for the complete interview. When it reaches zero, your interview is
+              auto-submitted.
+            </p>
+          </aside>
+        </div>
+      </section>
+    </main>
+    <script src="./js/api.js"></script>
+    <script src="./js/interview.js"></script>
+  </body>
+</html>
