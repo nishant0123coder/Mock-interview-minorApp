@@ -17,13 +17,15 @@
       <section class="card" id="domain-screen">
         <div class="brand">
           <span class="pill">Step 3 of 3</span>
-          <h1>Select interview domain</h1>
-          <p>Choose one domain to start your timed mock interview.</p>
+          <h1>Select assessment domain</h1>
+          <p>Choose one domain to start your adaptive timed assessment.</p>
         </div>
 
         <div id="domain-list" class="domain-grid"></div>
         <p id="interview-status" class="status"></p>
         <div class="inline-row">
+          <a href="./dashboard.html" class="button button-primary">View Dashboard</a>
+          <a href="./revision.html" class="button button-accent">Revision Mode</a>
           <button id="logout-btn-domain" class="button button-secondary" type="button">
             Logout
           </button>
@@ -34,9 +36,10 @@
         <div class="split">
           <div>
             <span id="question-progress" class="pill">Question 1</span>
+            <span id="question-meta" class="pill" style="margin-left: 8px">Medium • General</span>
             <h2 id="question-title"></h2>
             <p id="question-helper" style="color: var(--muted)">
-              Write a detailed theoretical answer with key points and examples.
+              You have 2 minutes per question. Submit before time expires.
             </p>
             <div class="field">
               <label for="answer-input">Your Answer</label>
@@ -48,28 +51,42 @@
               ></textarea>
             </div>
             <div class="inline-row" style="margin-top: 16px">
-              <button id="prev-btn" class="button button-secondary" type="button">
-                Previous
-              </button>
-              <button id="next-btn" class="button button-primary" type="button">
-                Next
-              </button>
               <button id="submit-btn" class="button button-primary" type="button">
-                Submit Interview
+                Submit Answer
               </button>
               <button id="end-btn" class="button button-accent" type="button">
-                End Interview Now
+                End Assessment
               </button>
+              <a href="./dashboard.html" class="button button-secondary">Dashboard</a>
+              <a href="./revision.html" class="button button-secondary">Revision</a>
             </div>
             <p id="question-status" class="status"></p>
+            <div id="answer-feedback" class="question-card" style="margin-top: 14px; display: none">
+              <h3 style="margin-top: 0">Last Answer Analysis</h3>
+              <p id="feedback-score" class="status" style="margin-top: 0"></p>
+              <p id="feedback-text" style="color: var(--muted); margin: 8px 0 0"></p>
+              <p style="margin: 10px 0 0"><strong>Correct Answer:</strong></p>
+              <p id="feedback-correct" style="color: var(--muted); margin: 4px 0 0"></p>
+              <p style="margin: 10px 0 0"><strong>Explanation:</strong></p>
+              <p id="feedback-explanation" style="color: var(--muted); margin: 4px 0 0"></p>
+            </div>
           </div>
           <aside class="question-card">
-            <p style="margin: 0 0 8px; color: var(--muted)">Total interview time left</p>
+            <p style="margin: 0 0 8px; color: var(--muted)">Time left for current question</p>
             <div id="timer" class="timer">30:00</div>
             <p style="margin: 8px 0 0; color: var(--muted); font-size: 0.9rem">
-              Timer runs for the complete interview. When it reaches zero, your interview is
-              auto-submitted.
+              Each question is auto-submitted after 2 minutes. Difficulty adapts based on
+              your previous answer.
             </p>
+            <div style="margin-top: 14px">
+              <p style="margin: 0; color: var(--muted)">Progress</p>
+              <div class="progress-track" style="margin-top: 8px">
+                <div id="progress-fill" class="progress-fill"></div>
+              </div>
+              <p id="progress-text" style="margin: 8px 0 0; color: var(--muted); font-size: 0.9rem">
+                0 answered
+              </p>
+            </div>
           </aside>
         </div>
       </section>

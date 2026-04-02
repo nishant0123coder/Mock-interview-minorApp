@@ -31,12 +31,24 @@
             <p id="result-score">-</p>
           </article>
           <article class="result-card">
+            <h3>Accuracy</h3>
+            <p id="result-accuracy">-</p>
+          </article>
+          <article class="result-card">
             <h3>Attempted</h3>
             <p id="result-attempted">-</p>
           </article>
           <article class="result-card">
+            <h3>Avg Time / Q</h3>
+            <p id="result-avg-time">-</p>
+          </article>
+          <article class="result-card">
             <h3>Interview End</h3>
             <p id="result-ended-by">-</p>
+          </article>
+          <article class="result-card">
+            <h3>Current Streak</h3>
+            <p id="result-streak">-</p>
           </article>
         </div>
 
@@ -45,11 +57,24 @@
           <p id="result-summary" style="margin: 0; color: var(--muted)"></p>
         </div>
 
+        <div class="split" style="margin-top: 14px">
+          <div class="question-card">
+            <h3 style="margin-top: 0">Strong Topics</h3>
+            <ul id="result-strong-topics" class="topic-list"></ul>
+          </div>
+          <div class="question-card">
+            <h3 style="margin-top: 0">Weak Topics</h3>
+            <ul id="result-weak-topics" class="topic-list"></ul>
+          </div>
+        </div>
+
         <div id="result-feedback-list" class="feedback-list"></div>
 
         <p id="result-date" class="status"></p>
 
         <div class="inline-row">
+          <a href="./dashboard.html" class="button button-accent">Open Dashboard</a>
+          <a href="./revision.html" class="button button-secondary">Revision Mode</a>
           <a href="./interview.html" class="button button-primary">Take Another Interview</a>
           <a href="./login.html" id="logout-btn" class="button button-secondary">Logout</a>
         </div>

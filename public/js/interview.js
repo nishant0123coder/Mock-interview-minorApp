@@ -4,14 +4,20 @@ const domainListEl = document.getElementById("domain-list");
 const interviewStatusEl = document.getElementById("interview-status");
 const questionStatusEl = document.getElementById("question-status");
 const questionProgressEl = document.getElementById("question-progress");
+const questionMetaEl = document.getElementById("question-meta");
 const questionTitleEl = document.getElementById("question-title");
 const answerInputEl = document.getElementById("answer-input");
 const timerEl = document.getElementById("timer");
-const prevBtn = document.getElementById("prev-btn");
-const nextBtn = document.getElementById("next-btn");
 const submitBtn = document.getElementById("submit-btn");
 const endBtn = document.getElementById("end-btn");
 const logoutBtnDomain = document.getElementById("logout-btn-domain");
+const progressFillEl = document.getElementById("progress-fill");
+const progressTextEl = document.getElementById("progress-text");
+const answerFeedbackEl = document.getElementById("answer-feedback");
+const feedbackScoreEl = document.getElementById("feedback-score");
+const feedbackTextEl = document.getElementById("feedback-text");
+const feedbackCorrectEl = document.getElementById("feedback-correct");
+const feedbackExplanationEl = document.getElementById("feedback-explanation");
 
 const token = localStorage.getItem("mockInterviewToken");
 if (!token) {
@@ -21,12 +27,13 @@ if (!token) {
 const state = {
   sessionId: "",
   domain: "",
-  questions: [],
-  currentIndex: 0,
-  answersByQuestionId: {},
-  totalDurationSeconds: 1800,
-  remainingSeconds: 1800,
-  timerRef: null,
+  questionLimit: 0,
+  answeredCount: 0,
+  correctCount: 0,
+  currentQuestion: null,
+  questionRemainingSeconds: 120,
+  questionTimerRef: null,
+  questionStartedAtMs: 0,
   isSubmitting: false
 };
 
@@ -53,97 +60,126 @@ function formatSeconds(seconds) {
   return `${mm}:${ss}`;
 }
 
-function saveCurrentAnswer() {
-  const question = state.questions[state.currentIndex];
-  if (!question) {
-    return;
-  }
-  state.answersByQuestionId[question.questionId] = answerInputEl.value.trim();
-}
-
 function renderQuestion() {
-  const question = state.questions[state.currentIndex];
+  const question = state.currentQuestion;
   if (!question) {
     return;
   }
 
-  questionProgressEl.textContent = `Question ${state.currentIndex + 1} of ${
-    state.questions.length
-  }`;
+  questionProgressEl.textContent = `Question ${question.index} of ${state.questionLimit}`;
+  questionMetaEl.textContent = `${question.difficulty.toUpperCase()} • ${question.topic}`;
   questionTitleEl.textContent = question.prompt;
-  answerInputEl.value = state.answersByQuestionId[question.questionId] || "";
-  prevBtn.disabled = state.currentIndex === 0;
-  nextBtn.style.display =
-    state.currentIndex < state.questions.length - 1 ? "inline-block" : "none";
+  answerInputEl.value = "";
+  updateProgress();
 }
 
-function startInterviewTimer() {
-  timerEl.textContent = formatSeconds(state.remainingSeconds);
+function updateProgress() {
+  const total = Math.max(1, state.questionLimit);
+  const percent = Math.round((state.answeredCount / total) * 100);
+  progressFillEl.style.width = `${percent}%`;
+  progressTextEl.textContent = `${state.answeredCount}/${state.questionLimit} answered • ${state.correctCount} correct`;
+}
 
-  if (state.timerRef) {
-    clearInterval(state.timerRef);
+function startQuestionTimer(seconds) {
+  state.questionRemainingSeconds = Math.max(0, Number(seconds) || 120);
+  timerEl.textContent = formatSeconds(state.questionRemainingSeconds);
+  state.questionStartedAtMs = Date.now();
+
+  if (state.questionTimerRef) {
+    clearInterval(state.questionTimerRef);
   }
 
-  // Interview timer logic: one global 30-minute countdown for the full session.
-  state.timerRef = setInterval(async () => {
-    state.remainingSeconds -= 1;
-    timerEl.textContent = formatSeconds(Math.max(state.remainingSeconds, 0));
-
-    if (state.remainingSeconds <= 0) {
-      clearInterval(state.timerRef);
-      setQuestionStatus("Time ended. Auto-submitting interview...", "error");
-      await submitInterview("timer");
+  state.questionTimerRef = setInterval(async () => {
+    state.questionRemainingSeconds -= 1;
+    timerEl.textContent = formatSeconds(Math.max(state.questionRemainingSeconds, 0));
+    if (state.questionRemainingSeconds <= 0) {
+      clearInterval(state.questionTimerRef);
+      setQuestionStatus("Time expired. Auto-submitting answer...", "error");
+      await submitCurrentAnswer({ timedOut: true });
     }
   }, 1000);
 }
 
-async function submitInterview(endedBy = "manual") {
+function renderAnswerFeedback(feedback) {
+  answerFeedbackEl.style.display = "block";
+  feedbackScoreEl.className = `status ${feedback.isCorrect ? "success" : "error"}`;
+  feedbackScoreEl.textContent = `Score ${feedback.score}/10 • ${
+    feedback.isCorrect ? "Correct" : "Needs Improvement"
+  } • Time ${feedback.timeTakenSeconds}s${feedback.timedOut ? " (timed out)" : ""}`;
+  feedbackTextEl.textContent = feedback.feedback || "Evaluation completed.";
+  feedbackCorrectEl.textContent = feedback.correctAnswer || "No reference answer available.";
+  feedbackExplanationEl.textContent = feedback.explanation || "No explanation available.";
+}
+
+async function submitCurrentAnswer({ timedOut = false } = {}) {
   if (state.isSubmitting) {
     return;
   }
-  state.isSubmitting = true;
-  saveCurrentAnswer();
-
-  if (state.timerRef) {
-    clearInterval(state.timerRef);
+  if (!state.sessionId || !state.currentQuestion) {
+    setQuestionStatus("No active assessment session.", "error");
+    return;
   }
 
-  const answers = state.questions.map((question) => ({
-    questionId: question.questionId,
-    answerText: state.answersByQuestionId[question.questionId] || ""
-  }));
+  state.isSubmitting = true;
+  if (state.questionTimerRef) {
+    clearInterval(state.questionTimerRef);
+  }
+
+  const elapsedSeconds = Math.min(
+    120,
+    Math.max(0, Math.round((Date.now() - state.questionStartedAtMs) / 1000))
+  );
+  const answerText = answerInputEl.value.trim();
 
   try {
     submitBtn.disabled = true;
     endBtn.disabled = true;
-    nextBtn.disabled = true;
-    prevBtn.disabled = true;
-    setQuestionStatus("Submitting interview...", "success");
+    setQuestionStatus("Checking answer and generating next question...", "success");
 
-    const response = await window.MockInterviewApi.submitInterview(token, {
+    const response = await window.MockInterviewApi.submitAnswer(token, {
       sessionId: state.sessionId,
-      endedBy,
-      answers
+      answerText,
+      timeTakenSeconds: elapsedSeconds,
+      timedOut
     });
 
-    sessionStorage.setItem("latestInterviewResult", JSON.stringify(response.result));
-    window.location.href = "./result.html";
+    if (response.complete) {
+      sessionStorage.setItem("latestInterviewResult", JSON.stringify(response.result));
+      window.location.href = "./result.html";
+      return;
+    }
+
+    state.answeredCount = Number(response.progress?.answeredCount || state.answeredCount + 1);
+    state.correctCount = Number(response.progress?.correctCount || state.correctCount);
+    state.currentQuestion = response.nextQuestion || null;
+
+    if (response.answerFeedback) {
+      renderAnswerFeedback(response.answerFeedback);
+    }
+
+    if (!state.currentQuestion) {
+      setQuestionStatus("No next question generated. You can end assessment now.", "error");
+      return;
+    }
+
+    renderQuestion();
+    startQuestionTimer(response.perQuestionTimeLimitSeconds || 120);
+    setQuestionStatus("Answer saved. Next question is ready.", "success");
   } catch (error) {
     setQuestionStatus(error.message, "error");
+    if (!timedOut) {
+      startQuestionTimer(Math.max(1, state.questionRemainingSeconds));
+    }
+  } finally {
     state.isSubmitting = false;
     submitBtn.disabled = false;
     endBtn.disabled = false;
-    nextBtn.disabled = false;
-    prevBtn.disabled = false;
-    if (state.remainingSeconds > 0) {
-      startInterviewTimer();
-    }
   }
 }
 
 async function startInterview(domain) {
   state.domain = domain;
-  setInterviewStatus("Generating interview questions with Gemini...", "success");
+  setInterviewStatus("Generating adaptive assessment question...", "success");
 
   try {
     const response = await window.MockInterviewApi.startInterview(token, {
@@ -151,21 +187,20 @@ async function startInterview(domain) {
     });
 
     state.sessionId = response.sessionId;
-    state.questions = response.questions || [];
-    state.currentIndex = 0;
-    state.answersByQuestionId = {};
-    state.totalDurationSeconds = Number(response.totalDurationSeconds || 1800);
-    state.remainingSeconds = state.totalDurationSeconds;
+    state.questionLimit = Number(response.questionLimit || 6);
+    state.answeredCount = 0;
+    state.correctCount = 0;
+    state.currentQuestion = response.currentQuestion || null;
 
-    if (!state.questions.length) {
-      setInterviewStatus("No questions generated. Please retry.", "error");
+    if (!state.currentQuestion) {
+      setInterviewStatus("No question generated. Please retry.", "error");
       return;
     }
 
     domainScreen.style.display = "none";
     questionScreen.style.display = "block";
     renderQuestion();
-    startInterviewTimer();
+    startQuestionTimer(response.perQuestionTimeLimitSeconds || 120);
     setQuestionStatus("", "success");
   } catch (error) {
     setInterviewStatus(error.message, "error");
@@ -198,28 +233,27 @@ async function loadDomains() {
   }
 }
 
-prevBtn.addEventListener("click", () => {
-  saveCurrentAnswer();
-  if (state.currentIndex > 0) {
-    state.currentIndex -= 1;
-    renderQuestion();
-  }
-});
-
-nextBtn.addEventListener("click", () => {
-  saveCurrentAnswer();
-  if (state.currentIndex < state.questions.length - 1) {
-    state.currentIndex += 1;
-    renderQuestion();
-  }
-});
-
 submitBtn.addEventListener("click", async () => {
-  await submitInterview("manual");
+  await submitCurrentAnswer({ timedOut: false });
 });
 
 endBtn.addEventListener("click", async () => {
-  await submitInterview("manual");
+  if (!state.sessionId) {
+    return;
+  }
+  try {
+    submitBtn.disabled = true;
+    endBtn.disabled = true;
+    const response = await window.MockInterviewApi.submitInterview(token, {
+      sessionId: state.sessionId
+    });
+    sessionStorage.setItem("latestInterviewResult", JSON.stringify(response.result));
+    window.location.href = "./result.html";
+  } catch (error) {
+    setQuestionStatus(error.message, "error");
+    submitBtn.disabled = false;
+    endBtn.disabled = false;
+  }
 });
 
 logoutBtnDomain.addEventListener("click", () => {

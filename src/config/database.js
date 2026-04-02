@@ -32,6 +32,9 @@ async function initializeSchema() {
       email TEXT NOT NULL,
       mobile VARCHAR(15) NOT NULL UNIQUE,
       password_hash TEXT NOT NULL,
+      current_streak INTEGER NOT NULL DEFAULT 0,
+      best_streak INTEGER NOT NULL DEFAULT 0,
+      last_result_date DATE NULL,
       signup_date TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
@@ -54,6 +57,12 @@ async function initializeSchema() {
       user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
       domain TEXT NOT NULL,
       questions JSONB NOT NULL DEFAULT '[]'::jsonb,
+      question_limit INTEGER NOT NULL DEFAULT 5,
+      current_difficulty TEXT NOT NULL DEFAULT 'medium',
+      current_question JSONB NULL,
+      question_started_at TIMESTAMPTZ NULL,
+      answered_count INTEGER NOT NULL DEFAULT 0,
+      correct_count INTEGER NOT NULL DEFAULT 0,
       started_at TIMESTAMPTZ NOT NULL,
       ends_at TIMESTAMPTZ NOT NULL,
       status TEXT NOT NULL CHECK (status IN ('active', 'submitted', 'expired')),
@@ -76,10 +85,53 @@ async function initializeSchema() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
 
+    CREATE TABLE IF NOT EXISTS interview_question_attempts (
+      id UUID PRIMARY KEY,
+      session_id UUID NOT NULL REFERENCES interview_sessions(id) ON DELETE CASCADE,
+      user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      domain TEXT NOT NULL,
+      topic TEXT NOT NULL DEFAULT 'General',
+      question_id UUID NOT NULL,
+      difficulty TEXT NOT NULL CHECK (difficulty IN ('easy', 'medium', 'hard')),
+      prompt TEXT NOT NULL,
+      user_answer TEXT NOT NULL DEFAULT '',
+      correct_answer TEXT NOT NULL DEFAULT '',
+      explanation TEXT NOT NULL DEFAULT '',
+      feedback TEXT NOT NULL DEFAULT '',
+      score INTEGER NOT NULL DEFAULT 0,
+      is_correct BOOLEAN NOT NULL DEFAULT FALSE,
+      time_taken_seconds INTEGER NOT NULL DEFAULT 0,
+      timed_out BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+
+    ALTER TABLE users
+      ADD COLUMN IF NOT EXISTS current_streak INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE users
+      ADD COLUMN IF NOT EXISTS best_streak INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE users
+      ADD COLUMN IF NOT EXISTS last_result_date DATE NULL;
+
+    ALTER TABLE interview_sessions
+      ADD COLUMN IF NOT EXISTS question_limit INTEGER NOT NULL DEFAULT 5;
+    ALTER TABLE interview_sessions
+      ADD COLUMN IF NOT EXISTS current_difficulty TEXT NOT NULL DEFAULT 'medium';
+    ALTER TABLE interview_sessions
+      ADD COLUMN IF NOT EXISTS current_question JSONB NULL;
+    ALTER TABLE interview_sessions
+      ADD COLUMN IF NOT EXISTS question_started_at TIMESTAMPTZ NULL;
+    ALTER TABLE interview_sessions
+      ADD COLUMN IF NOT EXISTS answered_count INTEGER NOT NULL DEFAULT 0;
+    ALTER TABLE interview_sessions
+      ADD COLUMN IF NOT EXISTS correct_count INTEGER NOT NULL DEFAULT 0;
+
     CREATE INDEX IF NOT EXISTS idx_otp_mobile ON otp_challenges(mobile);
     CREATE INDEX IF NOT EXISTS idx_otp_expires_at ON otp_challenges(expires_at);
     CREATE INDEX IF NOT EXISTS idx_sessions_user ON interview_sessions(user_id);
     CREATE INDEX IF NOT EXISTS idx_results_user ON interview_results(user_id);
+    CREATE INDEX IF NOT EXISTS idx_attempts_user ON interview_question_attempts(user_id);
+    CREATE INDEX IF NOT EXISTS idx_attempts_session ON interview_question_attempts(session_id);
+    CREATE INDEX IF NOT EXISTS idx_attempts_topic ON interview_question_attempts(user_id, topic);
   `;
 
   await query(schemaSql);
